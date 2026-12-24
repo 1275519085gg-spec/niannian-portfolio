@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>这个任务，值得做成 Skill 吗？｜任务分类挑战</title>
+<style>
+:root{
+  --paper:#fff9ef;--ink:#282137;--muted:#544a60;--peach:#ffd6bf;--lilac:#d7c6fa;
+  --mint:#60d9cf;--lime:#dbf789;--yellow:#ffe17b;--pink:#fa5e9b;
+  font:14px/1.45 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+  color:var(--ink);background:var(--paper) radial-gradient(var(--peach) 1px,transparent 1px) 0 0 / 28px 28px;
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit;border:2px solid var(--ink);border-radius:11px;background:white;cursor:pointer;touch-action:manipulation}
+button:focus-visible,.field:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button:active{translate:0 1px}
+button,body{-webkit-tap-highlight-color:transparent}
+body{overflow:hidden}
+main{max-width:1480px;height:100vh;height:100dvh;margin:auto;padding:clamp(12px,2.5vh,32px) clamp(14px,3vw,48px);display:flex;flex-direction:column;gap:clamp(6px,1.4vh,18px)}
+.top,.tools,.brand,.hero,.meter,.tips,.zone,.meta,.dialogTop,.dialogFoot,.actions{display:flex;align-items:center;gap:10px}
+.top,.hero,.meter,.meta,.dialogTop,.dialogFoot{justify-content:space-between}
+.brand,.tools button,.tips{font-size:12px;font-weight:700}
+.brand{letter-spacing:.08em}
+.brand b{color:var(--paper);background:var(--ink);padding:4px 9px;border-radius:10px;letter-spacing:.1em}
+.tools button,.actions button,.dialogFoot button{padding:6px 12px;box-shadow:2px 2px var(--ink)}
+.tools button:hover,.actions button:hover{background:var(--peach)}
+.hero{gap:15px}
+h1{font-size:clamp(26px,3.1vw,45px);line-height:1.22;letter-spacing:-.05em;font-weight:900}
+h1 span{display:inline-block;transform:rotate(-1.7deg);padding:0 8px 3px;background:var(--yellow);border:2px solid;border-radius:11px;box-shadow:3px 3px var(--ink)}
+.progressbox{flex:0 0 174px;padding:6px 14px 10px;border:2px solid var(--ink);border-radius:16px;transform:rotate(1.5deg);box-shadow:3px 4px var(--ink);background:white}
+.meter{font-size:12px;font-weight:bold}
+.meter b{font-size:23px;line-height:1.25;font-variant-numeric:tabular-nums}
+.track{height:8px;background:#fdebc7;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;margin-top:3px}
+#progress{display:block;background:var(--pink);height:100%;width:0;transition:width .25s}
+.tips{gap:8px}
+.tips span{padding:2px 10px;border:1.5px solid var(--ink);border-radius:16px;font-weight:500}
+.tips span:nth-of-type(1){background:var(--peach)}
+.tips span:nth-of-type(2){background:var(--lilac)}
+.tips span:nth-of-type(3){background:var(--mint)}
+.tips span:nth-of-type(4){background:var(--lime)}
+.field{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#998bb3 transparent;padding:10px;margin:0 -7px;scroll-padding:10px}
+.cards{min-height:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2.4vh,30px) clamp(16px,1.8vw,30px)}
+.slot{display:flex;min-width:0}
+.task,.solved{width:100%;border-radius:16px;background:var(--card);text-align:left;padding:clamp(9px,1.5vh,14px) clamp(11px,1.2vw,17px);position:relative;user-select:none;-webkit-user-select:none}
+.task{transform:rotate(var(--tilt));box-shadow:2px 3px var(--ink);touch-action:pan-y;cursor:grab;transition:box-shadow .15s,transform .15s}
+.task.selected{outline:3px solid var(--ink);outline-offset:3px;transform:rotate(0deg) translateY(-1px);z-index:1}
+.meta{margin-bottom:5px;font-size:clamp(10px,1vw,13px);font-weight:650;line-height:1.3}
+.grip{font-size:18px;line-height:1;touch-action:none;padding:8px 11px;margin:-8px -10px -8px 0}
+.task h3,.solved strong{font-size:clamp(15px,1.45vw,21px);font-weight:850;line-height:1.3}
+.task p{font-size:clamp(12px,1.1vw,16px);color:#42394f;line-height:1.5;margin-top:5px}
+.solved{background:#fffaf5da;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;font-size:12px;color:var(--muted);border:1.5px dashed #94879c}
+.solved b{font-size:12px;background:var(--card);padding:3px 9px;border-radius:15px;color:var(--ink)}
+.dragging{position:fixed;pointer-events:none;transform:rotate(3deg);z-index:8;box-shadow:5px 6px var(--ink)}
+#status{font-size:13px;font-weight:650;text-align:center;min-height:1.45em}
+#status::before{content:"";display:inline-block;width:8px;height:8px;background:var(--pink);border-radius:50%;margin-right:7px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.zone{padding:clamp(10px,2vh,22px) 13px;border:2px dashed var(--muted);border-radius:20px;background:#f0f8d5;justify-content:center;font-size:clamp(17px,1.75vw,23px);font-weight:850;transition:background .15s,transform .15s}
+.zone[data-zone=prompt]{background:#f1e9fb}
+.zone em{font-size:1.25em;font-style:normal;line-height:1}
+.zone .count{font-size:11px;font-weight:700;padding:2px 8px;border-radius:16px;border:1px solid var(--ink);background:white}
+.vs.ready .zone{border-style:solid;box-shadow:2px 3px var(--ink)}
+.zone.hot{background:var(--lime);transform:translateY(-2px)}
+.zone[data-zone=prompt].hot{background:var(--lilac)}
+@media(hover:hover){
+ .task:hover{box-shadow:4px 5px var(--ink);transform:translateY(-2px)}
+ .solved:hover{border-color:var(--ink);background:white}
+ .zone:hover{border-style:solid}
+}
+.complete{grid-column:1/-1;text-align:center;align-self:center}
+.complete h2{font-size:clamp(24px,3vw,42px);margin-bottom:8px}
+.star{font-size:38px;line-height:1.3;color:var(--pink)}
+.rule{display:inline-block;margin:16px 0;padding:8px 12px;background:var(--yellow);border:2px solid var(--ink);border-radius:14px;transform:rotate(-1deg);font-weight:bold}
+.actions{justify-content:center;flex-wrap:wrap;font-size:13px}
+dialog{color:var(--ink);background:var(--paper);padding:24px;border:2px solid var(--ink);border-radius:24px;box-shadow:5px 6px var(--ink);width:min(610px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#282137a3;backdrop-filter:blur(4px)}
+#tag{font-weight:bold;background:var(--yellow);font-size:12px;padding:4px 9px;border-radius:12px;border:1px solid}
+#close{width:34px;height:34px;line-height:1;font-size:21px}
+dialog h2{font-size:24px;line-height:1.3;margin:10px 0}
+dialog p{margin:10px 0;line-height:1.65}
+dialog .answer{border-left:5px solid var(--pink);padding-left:10px;font-weight:bold}
+.method{background:white;padding:10px 12px;border:1.5px solid var(--ink);border-radius:12px}
+.costs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px}
+.cost{padding:10px;border-radius:10px;background:#fdebc7;font-size:12px}
+.cost b{display:block;font-size:13px;margin-bottom:3px}
+.dialogFoot{margin-top:16px;justify-content:flex-end}
+#ok{font-weight:bold;color:white;background:var(--ink);box-shadow:3px 3px var(--pink);padding:9px 15px}
+.reviewlist{display:grid;gap:7px}
+.reviewlist button{text-align:left;display:flex;justify-content:space-between;gap:8px;padding:10px;font-size:13px}
+.reviewlist span{color:var(--muted);font-size:12px}
+.confetti{position:fixed;top:-30px;left:var(--x);width:10px;height:16px;pointer-events:none;background:var(--c);animation:fall 1.7s ease-in forwards}
+@keyframes fall{to{transform:translate(40px,110vh) rotate(580deg)}}
+@media(min-width:961px) and (max-height:720px){
+ main{padding-block:11px 12px;gap:7px}
+ .task,.solved{padding:7px 11px}
+ .task p{line-height:1.42;margin-top:4px}
+ .task h3{line-height:1.22}
+ .meta{margin-bottom:3px}
+ .grip{line-height:.8}
+ .zone{padding-block:10px}
+}
+@media(max-width:960px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){
+ main{padding:12px 14px 14px;gap:9px}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 13px}
+ .task,.solved{padding:10px;border-radius:14px}
+ .zone{font-size:15px;padding:12px 5px;gap:6px;border-radius:15px}
+ .zone .count{padding:2px 5px;font-size:10px}
+ .zone em,.brand span,.tips strong,.meter>span{display:none}
+ .progressbox{flex-basis:82px;padding:6px 8px 8px;border-radius:13px}
+ .meter{justify-content:center;font-size:11px}
+ .meter b{font-size:20px}
+ .vs{gap:10px}
+ .tips{justify-content:space-between;gap:4px}
+ .tips span{padding:2px 9px;font-size:11px}
+ h1{font-size:clamp(18px,5.6vw,25px);line-height:1.35}
+ h1 span{padding:0 5px 1px}
+ .brand,.tools button{font-size:11px}
+ .tools button{padding:7px 9px}
+ .meta{gap:1px;font-size:10px}
+ .grip{padding:8px 9px;margin-right:-9px}
+ #status{font-size:12px;line-height:1.5}
+ dialog{padding:15px;font-size:13px;border-radius:18px}
+ dialog h2{font-size:20px}
+ .costs{grid-template-columns:repeat(2,1fr)}
+ .cost{padding:7px}
+ .reviewlist button{padding:9px 6px;font-size:12px}
+ .reviewlist span{font-size:11px}
+ .star{font-size:26px}
+ .rule{font-size:12px;margin:10px 0}
+ .actions button{padding:8px 9px}
+}
+@media(max-width:370px){
+ .task,.solved{padding:10px 8px}
+ .task h3,.solved strong{font-size:14px}
+ .zone{font-size:14px}
+ .tips span{padding:2px 7px}
+}
+@media(max-width:339px){.cards{grid-template-columns:1fr}.zone{font-size:13px}.tips span{padding:2px 5px}}
+@media(min-width:340px) and (max-width:500px) and (max-height:590px){
+ main{gap:6px}
+ .task,.solved{padding:8px}
+ .task h3,.solved strong{font-size:clamp(13px,3.75vw,15px)}
+ .task p{line-height:1.42;margin-top:4px}
+ .meta{margin-bottom:4px}
+ .cards{row-gap:14px}
+ .grip{line-height:.8}
+ .zone{padding-block:11px}
+}
+@media(max-height:520px){.tips{display:none}main{gap:5px;padding-block:8px}.zone{padding-block:10px}}
+@media(max-height:420px){.hero{display:none}.zone{padding-block:8px}.top{max-height:32px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main id="game">
+  <div class="top">
+    <div class="brand"><b>AI LAB</b><span>任务分类挑战</span></div>
+    <div class="tools"><button id="help">玩法说明</button><button id="reset">↻ 重新开始</button></div>
+  </div>
+  <header class="hero">
+    <h1>这个任务，<span>值得做成 Skill 吗？</span></h1>
+    <div class="progressbox">
+      <div class="meter"><span>分类进度</span><div><b id="done">00</b> / 12</div></div>
+      <div class="track" role="progressbar" aria-label="分类进度" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"><span id="progress"></span></div>
+    </div>
+  </header>
+  <div class="tips"><strong>判断前，想一想 →</strong><span>重复频率</span><span>规则稳定</span><span>资源依赖</span><span>总体成本</span></div>
+  <div class="field" tabindex="0" role="region" aria-label="12 张任务卡，可上下滚动"><div id="cards" class="cards"></div></div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div class="vs">
+    <button class="zone" data-zone="skill"><em aria-hidden="true">✳</em>适合做成 Skill <span class="count" id="count-skill">0 张</span></button>
+    <button class="zone" data-zone="prompt"><em aria-hidden="true">↗</em>不适合 / 不需要 <span class="count" id="count-prompt">0 张</span></button>
+  </div>
+</main>
+<dialog id="modal" aria-labelledby="dialogTitle">
+  <div class="dialogTop"><span id="tag"></span><button id="close" aria-label="关闭">×</button></div>
+  <h2 id="dialogTitle"></h2>
+  <div id="body"></div>
+  <div class="dialogFoot"><button id="ok">继续</button></div>
+</dialog>
+<script>
+'use strict';
+const TASKS = [
+  {"id": 1, "title": "每周整理会议纪要", "freq": "每周 · 20 场", "text": "录音稿已获准使用；固定提取结论、待办、负责人，再按模板输出。", "answer": "skill", "reason": "高频、步骤固定、输入已就绪。把提取与排版步骤封装后，能反复省下整理时间。", "method": "Skill 生成初稿，人工核对负责人和截止时间。", "cost": ["中：梳理字段和模板", "低：使用现成录音稿", "中：核对任务与责任人", "低：模板变化时更新"]},
+  {"id": 2, "title": "临时润色一封邀请函", "freq": "单次 · 约 5 分钟", "text": "已有完整草稿，只想把语气改得更亲切，近期不会再做同类任务。", "answer": "prompt", "reason": "一次性的单步改写，说明语气和要求就能开始。封装所花时间很难靠复用收回来。", "method": "直接用提示词，附上原文和语气要求。", "cost": ["不必制作 Skill", "低：一次改写", "低：读一遍确认", "无需维护"]},
+  {"id": 3, "title": "每月合并销售分析", "freq": "每月 · 3 份数据", "text": "三个部门提供获准使用的 CSV；字段、指标口径固定，每月整理要半天。", "answer": "skill", "reason": "资料多并不等于不适合。输入可获得、口径稳定，多步合并与报告流程值得复用。", "method": "Skill 调用确定性脚本算指标，再生成报告；人工核对总数。", "cost": ["中：配置字段和计算规则", "中：读取与合并资料", "中：核对金额和口径", "低：字段变化时更新"]},
+  {"id": 4, "title": "每天翻译一句短消息", "freq": "每天 · 约 20 秒", "text": "仅把一句中文翻成英文，没有术语表、固定格式或后续处理步骤。", "answer": "prompt", "reason": "虽然每天重复，但只有一个简单动作、每次只需几十秒。现成翻译工具或保存的提示词已足够。", "method": "翻译工具，或复用一句翻译提示词。", "cost": ["封装收益很小", "低：处理一句话", "低：看意思是否准确", "维护成本难以摊薄"]},
+  {"id": 5, "title": "每周汇总竞品动态", "freq": "每周 · 6 个来源", "text": "固定查看 6 个公开官网；已配好联网工具，按同一模板附日期与来源。", "answer": "skill", "reason": "信息在更新，但采集范围、筛选和输出步骤稳定；外部工具也已可用，适合复用流程。", "method": "Skill 配合联网工具整理；人工检查来源、日期和遗漏。", "cost": ["中：定义来源和筛选规则", "中：联网检索与阅读", "中：核实引用和时效", "中：网站变化时修正"]},
+  {"id": 6, "title": "策划唯一一次周年庆", "freq": "单次 · 复杂任务", "text": "需要整合预算、嘉宾和场地，分多轮讨论；做完后没有同类复用计划。", "answer": "prompt", "reason": "复杂不等于值得封装。这次的条件很独特，先用多轮提示词逐步推进，更容易随反馈调整。", "method": "拆成预算、流程、文案等环节，逐步与 AI 协作。", "cost": ["高：梳理成通用流程", "中：资料多、讨论多", "高：关键决定需人工确认", "缺少后续复用收益"]},
+  {"id": 7, "title": "每月核对报销材料", "freq": "每月 · 80 份", "text": "使用已批准的内部环境与脱敏资料；规则固定，AI 只查缺项，财务最终复核。", "answer": "skill", "reason": "重复量大、检查清单稳定，且资料使用环境已获批准。敏感业务可以有合适边界内的辅助 Skill。", "method": "Skill 检查缺项和格式，财务人员负责最终审核。", "cost": ["中：定义检查清单", "中：逐份读取资料", "高：财务仍需最终复核", "中：制度变动时更新"]},
+  {"id": 8, "title": "每天做临时口径快报", "freq": "每天 · 约 3 分钟", "text": "每天都换指标、材料和版式，几乎没有共用步骤；封装调整预计每天 1 小时。", "answer": "prompt", "reason": "重复的是任务名称，实际做法一直在变。按本题条件，每天维护 1 小时，超过直接完成的 3 分钟。", "method": "先用提示词完成；等共用步骤稳定后再考虑封装。", "cost": ["高：需要频繁重新设计", "低：原任务只需 3 分钟", "中：每天确认新口径", "高：每天约 1 小时"]},
+  {"id": 9, "title": "每周生成培训反馈报告", "freq": "每周 · 10 个班", "text": "问卷字段固定，已提供脱敏结果；每次都要汇总评分、归类建议、按模板写报告。", "answer": "skill", "reason": "多个稳定步骤反复出现，且输入与输出结构清楚。封装后可统一口径，减少遗漏和重复说明。", "method": "Skill 统计与整理，人工抽查分类、评分和建议。", "cost": ["中：定义分类和报告结构", "中：每班处理一次", "中：抽查统计与分类", "低：问卷调整时更新"]},
+  {"id": 10, "title": "自动读取敏感客户系统", "freq": "每周 · 需登录", "text": "客户系统禁止导出，尚无获准的 AI 接入方式；想靠 Skill 绕过限制拿资料。", "answer": "prompt", "reason": "当前前提不成立：Skill 不会自动获得权限，也不能绕过系统限制。改写提示词同样解决不了。", "method": "暂不实施 AI 读取；先明确授权与合规接入方案，再重新评估。", "cost": ["接入前提尚未具备", "当前不能合规运行", "必须由授权人员处理", "待接入方案明确后评估"]},
+  {"id": 11, "title": "每季度整理审计证据包", "freq": "每季度 · 耗时 2 天", "text": "连续三年沿用同一清单；资料已获授权，每次按固定规则编号、核对、生成索引。", "answer": "skill", "reason": "频率不高，但单次工作量大、步骤稳定、预计长期复用。节省的总时间可能覆盖制作与维护成本。", "method": "先用一批资料试做 Skill，确认节省时间后复用；人工核对证据。", "cost": ["中：制作并试跑清单", "中：处理整批证据", "高：核对证据完整性", "低：清单改变时更新"]},
+  {"id": 12, "title": "每天算库存结余", "freq": "每天 · 固定算式", "text": "表格里只需计算“期初＋入库－出库”；数据列固定，没有文字分析或其他步骤。", "answer": "prompt", "reason": "这是简单、确定的计算，表格公式就能稳定完成。重复工作也可能更适合传统工具。", "method": "直接设置表格公式；如需帮助，可让 AI 写一次公式。", "cost": ["低：设置一次公式", "极低：自动重算", "低：检查数据和公式", "低：表格结构变化时调整"]}
+];
+const $=selector=>document.querySelector(selector);
+const $$=selector=>[...document.querySelectorAll(selector)];
+const colors=['var(--peach)','var(--lime)','var(--yellow)','var(--mint)','var(--lilac)','white'];
+const cards=$('#cards'), field=$('.field'), modal=$('#modal');
+const tasksById=new Map(TASKS.map(t=>[t.id,t]));
+const label=answer=>answer==='skill'?'适合做成 Skill':'不适合 / 不需要';
+const pad=n=>String(n).padStart(2,'0');
+const say=text=>$('#status').textContent=text;
+const classified=new Map(), attempted=new Set();
+let firstCorrect=0, selected=null, drag=null, onConfirm=null;
+function select(id){
+  selected=selected===id?null:id;
+  for(const task of $$('.task')){
+    const active=+task.dataset.id===selected;
+    task.classList.toggle('selected',active);
+    task.setAttribute('aria-pressed',String(active));
+  }
+  $('.vs').classList.toggle('ready',!!selected);
+  say(selected?'已选「'+tasksById.get(selected).title+'」，请点下方分区。':'选一张任务卡，再点下方的分类。');
+}
+function update(){
+  const n=classified.size;
+  $('#done').textContent=pad(n);
+  $('#progress').style.width=n/TASKS.length*100+'%';
+  $('.track').setAttribute('aria-valuenow',n);
+  for(const a of ['skill','prompt']){
+    $('#count-'+a).textContent=[...classified.values()].filter(v=>v===a).length+' 张';
+  }
+}
+function reset(){
+  classified.clear();
+  attempted.clear();
+  firstCorrect=0;
+  $$('.confetti').forEach(el=>el.remove());
+  const order=[...TASKS];
+  for(let i=order.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  cards.innerHTML=order.map((t,i)=>`<div class="slot" style="--card:${colors[i%6]};--tilt:${[-1.2,1,-.7,1.3][i%4]}deg">
+    <button class="task" data-id="${t.id}" aria-pressed="false">
+      <span class="meta"><span>${pad(t.id)} / ${t.freq}</span><span class="grip" aria-hidden="true">⠿</span></span>
+      <h3>${t.title}</h3><p>${t.text}</p>
+    </button>
+  </div>`).join('');
+  field.scrollTop=0;
+  select(null);
+  update();
+  say(matchMedia('(pointer: coarse)').matches?'上滑查看更多，点选任务卡后再点下方分类。':'拖到下方分区，或先点任务卡再点分类。');
+}
+function explain(t,wrong=false){
+  const costs=['制作成本','运行成本','人工复核','维护成本'];
+  show(wrong?'换个角度想一想':'为什么这样选？',t.title,
+    `<p class="answer">按当前条件，${label(t.answer)}</p><p>${t.reason}</p>
+     <div class="method"><b>更合适的做法</b><br>${t.method}</div>
+     <div class="costs">${costs.map((name,i)=>`<div class="cost"><b>${name}</b>${t.cost[i]}</div>`).join('')}</div>`,
+    wrong?'明白了，再试一次':'继续');
+}
+function show(tag,title,html,button='知道了，继续',confirm=null){
+  $('#tag').textContent=tag;
+  $('#dialogTitle').textContent=title;
+  $('#body').innerHTML=html;
+  $('#ok').textContent=button;
+  onConfirm=confirm;
+  if(!modal.open)modal.showModal();
+  $('#close').focus({preventScroll:true});
+  modal.scrollTop=0;
+}
+$('#close').onclick=()=>modal.close();
+$('#ok').onclick=()=>{
+  modal.close();
+  onConfirm?.();
+};
+function attempt(id,answer){
+  if(modal.open||classified.has(id))return;
+  const t=tasksById.get(id);
+  const fresh=!attempted.has(id);
+  attempted.add(id);
+  select(null);
+  if(t.answer!==answer){
+    say('这张卡片再想一想，读完解释后重试。');
+    explain(t,true);
+    return;
+  }
+  if(fresh)firstCorrect++;
+  classified.set(id,answer);
+  const slot=$('.task[data-id="'+id+'"]').parentElement;
+  slot.style.minHeight=slot.offsetHeight+'px';
+  slot.innerHTML=`<button class="solved" data-review="${id}"><b>✓ ${label(answer)}</b><strong>${t.title}</strong>查看理由 ↗</button>`;
+  update();
+  if(classified.size===TASKS.length){finish();return;}
+  say('已归类「'+t.title+'」，点它可以查看理由。');
+  const bounds=field.getBoundingClientRect();
+  const pending=$$('.task');
+  const visible=pending.some(c=>{
+    const r=c.getBoundingClientRect();
+    return r.top>=bounds.top-2&&r.bottom<=bounds.bottom+2;
+  });
+  if(!visible)pending[0].scrollIntoView({block:'nearest'});
+}
+function finish(){
+  cards.innerHTML=`<div class="complete"><div class="star" aria-hidden="true">✳ ✦ ✳</div>
+    <h2>12 张任务卡全部归位！</h2><p>第一次就答对了 ${firstCorrect} 张</p>
+    <div class="rule">制作、运行、复核、维护，合起来划算吗？</div>
+    <div class="actions"><button id="review">查看全部理由 ↗</button><button id="again">↻ 再挑战一次</button></div></div>`;
+  field.scrollTop=0;
+  say('回看这 12 个任务，看看哪些条件影响了你的判断。');
+  $('#again').onclick=reset;
+  $('#review').onclick=()=>{
+    show('复盘','12 个任务的判断依据',`<div class="reviewlist">${TASKS.map(t=>`
+      <button data-review="${t.id}"><b>${pad(t.id)} ${t.title}</b><span>${label(t.answer)} ↗</span></button>`).join('')}</div>`,'完成复盘');
+  };
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(let i=0;i<30;i++){
+    const piece=document.createElement('i');
+    piece.className='confetti';
+    piece.style.cssText=`--c:${colors[i%6]};--x:${Math.random()*100}vw;animation-delay:${i*.03}s`;
+    piece.onanimationend=()=>piece.remove();
+    document.body.append(piece);
+  }
+}
+document.addEventListener('click',e=>{
+  const review=e.target.closest('[data-review]');
+  if(review)explain(tasksById.get(+review.dataset.review));
+});
+cards.addEventListener('click',e=>{
+  const task=e.target.closest('.task');
+  if(task)select(+task.dataset.id);
+});
+for(const zone of $$('.zone'))zone.onclick=()=>{
+  if(classified.size===TASKS.length)return;
+  if(selected)attempt(selected,zone.dataset.zone);
+  else say('先点选一张任务卡，再选择分区。');
+};
+document.addEventListener('keydown',e=>{
+  if(modal.open||!selected)return;
+  if(e.key==='Escape')select(null);
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault();
+    $$('.zone')[e.key==='ArrowLeft'?0:1].focus();
+  }
+});
+/* Touch gestures scroll the board unless they begin on the grip. */
+cards.addEventListener('pointerdown',e=>{
+  const card=e.target.closest('.task');
+  if(!card||e.button!==0||drag||!e.isPrimary)return;
+  if(e.pointerType==='touch'&&!e.target.closest('.grip'))return;
+  card.setPointerCapture(e.pointerId);
+  drag={card,id:+card.dataset.id,pointer:e.pointerId,x:e.clientX,y:e.clientY};
+});
+function zoneAt(e){
+  return $$('.zone').find(z=>{
+    const r=z.getBoundingClientRect();
+    return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+  });
+}
+document.addEventListener('pointermove',e=>{
+  const d=drag;
+  if(!d||d.pointer!==e.pointerId)return;
+  if(!d.clone){
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<7)return;
+    const r=d.card.getBoundingClientRect();
+    d.offsetX=d.x-r.left;
+    d.offsetY=d.y-r.top;
+    d.clone=d.card.cloneNode(true);
+    d.clone.className='task dragging';
+    d.clone.setAttribute('aria-hidden','true');
+    d.clone.removeAttribute('data-id');
+    d.clone.style.cssText=`width:${d.card.offsetWidth}px;height:${d.card.offsetHeight}px;--card:${getComputedStyle(d.card).getPropertyValue('--card')}`;
+    document.body.appendChild(d.clone);
+    d.card.style.opacity='.25';
+  }
+  d.clone.style.left=e.clientX-d.offsetX+'px';
+  d.clone.style.top=e.clientY-d.offsetY+'px';
+  const target=zoneAt(e);
+  $$('.zone').forEach(z=>z.classList.toggle('hot',z===target));
+});
+function stopDrag(e){
+  const d=drag;
+  if(!d||d.pointer!==e.pointerId)return;
+  drag=null;
+  if(!d.clone)return;
+  d.clone.remove();
+  d.card.style.opacity='';
+  $$('.zone').forEach(z=>z.classList.remove('hot'));
+  if(e.type!=='pointerup')return;
+  const suppressClick=event=>event.stopPropagation();
+  d.card.addEventListener('click',suppressClick,{once:true});
+  setTimeout(()=>d.card.removeEventListener('click',suppressClick),0);
+  const target=zoneAt(e);
+  if(target)attempt(d.id,target.dataset.zone);
+  else say('请把卡片拖到下方分区。');
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,stopDrag);
+$('#help').onclick=()=>show('玩法说明','该用 Skill 吗？',`
+  <p>选一张卡片，按题目给出的条件，判断这件工作值不值得把步骤保存成可复用的 Skill。</p>
+  <div class="method">① 点卡片，再点底部的分类按钮。<br>② 也可以拖动卡片，手机上从卡片右上角的 ⠿ 开始拖。<br>③ 分错了会提示原因，关闭后可以重试。<br>④ 点已归类的卡片，可以回看理由和成本。</div>
+  <p>用键盘时，按 Tab 找到题卡，按空格选中，再按左右方向键选分类，按回车确认。</p>`);
+$('#reset').onclick=()=>{
+  if(attempted.size)show('重新挑战','重新开始这轮挑战？','<p>本轮进度会清空，12 张任务卡会重新打乱。</p>','清空并重来',reset);
+  else reset();
+};
+reset();
+</script>
+</body>
+</html>

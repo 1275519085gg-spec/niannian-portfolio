@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>三张灵感牌 · 念念</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#04201e;color:#f7e2ab;font:15px/1.6 "PingFang SC","Microsoft YaHei",sans-serif}
+main{min-height:100svh;padding:clamp(18px,4vh,48px) 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,4vh,40px);isolation:isolate;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#105353,#0a3032 43%,#051721 89%)}
+main:before,main:after{position:absolute;z-index:-1;content:"";border:1px solid #ceae6333;width:76vw;aspect-ratio:1;border-radius:50%;outline:1px solid #ceae632b;outline-offset:4vw}
+main:after{width:42vw}#stars{position:absolute;inset:0;z-index:-1}
+header{text-align:center}header small{display:flex;align-items:center;justify-content:center;gap:14px;color:#c6a76c;letter-spacing:.32em;font:12px Georgia}
+header small:before,header small:after{content:"";width:44px;height:1px;background:#bd995f98}
+h1{font:500 clamp(22px,3vw,33px)/1.3 "Songti SC","STSong",serif;letter-spacing:.14em;margin:9px 0 0}
+button{border:0;color:inherit;background:none;font:inherit;cursor:pointer;touch-action:manipulation;padding:0}
+button:focus-visible{outline:2px solid white;outline-offset:6px}
+#row{display:flex;align-items:center;justify-content:center;gap:min(4vw,48px);perspective:1100px;padding:2vh 0 0}
+.choice{width:min(26vw,29vh,214px);position:relative;transition:transform .35s ease}
+.choice:first-child{transform:rotate(-8deg) translateY(3%)}.choice:last-child{transform:rotate(8deg) translateY(3%)}
+.choice:hover:not(:disabled),.choice:focus-visible:not(:disabled){transform:translateY(-7px)}
+.choice:disabled{cursor:default}
+.turn{width:100%;aspect-ratio: .658;display:block;transform-style:preserve-3d;transition:transform .69s cubic-bezier(.2,.68,.25,1);box-shadow:0 13px 24px #0006;border-radius:5%;position:relative}
+.back,.face{position:absolute;inset:0;border-radius:5%;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid #b88c45}
+.back{background:#020706 url("arcana.webp") center/cover}
+.face{background:linear-gradient(155deg,#fff4d1,#e9c88f);transform:rotateY(180deg);color:#143638;display:flex;flex-direction:column;justify-content:space-evenly;text-align:center}
+.face:before{content:"";position:absolute;inset:5%;border:1px solid #97753599;border-radius:5%}
+.face b{font:600 clamp(15px,2.65vw,26px) "Songti SC","STSong",serif}
+.face i{font:clamp(12px,1.6vw,18px) Georgia;color:#795835}
+.face small{font-size:clamp(11px,1.4vw,14px);letter-spacing:.12em}
+.choice.open{transform:none}.open .turn{transform:rotateY(180deg)}
+.label{display:block;font:clamp(13px,1.8vw,18px) "Songti SC",serif;letter-spacing:.2em;margin-top:13px}
+footer{display:grid;justify-items:center;gap:12px;width:min(95%,760px);text-align:center}
+#reading{color:#eae0c9;font-size:clamp(13px,1.6vw,16px);min-height:1.6em;margin:0;letter-spacing:.04em}
+#reading b{color:#f3ca72;margin-right:10px;font-weight:500}
+#again{font-size:13px;border-bottom:1px solid #bd995f80;padding:4px 0}
+#again:hover{color:white}
+@media(max-width:540px){main{gap:33px}#row{gap:4vw}h1{font-size:22px}footer{gap:19px}#reading{min-height:4.8em}#reading b{display:block;margin:0 0 3px}main:before{width:133vw}}
+@media(max-height:420px){main{gap:12px;padding:10px}header small{display:none}h1{font-size:18px;margin:0}.choice{width:min(21vw,27vh)}.label{margin-top:6px}footer{gap:5px}#reading{font-size:12px}.face b{font-size:14px}.face i,.face small{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div id="stars" aria-hidden="true"></div>
+<header><small>✦ &nbsp; Ⅲ &nbsp; ✦</small><h1>想一件事，翻三张牌</h1></header>
+<div id="row"></div>
+<footer><div id="reading" role="status"></div><button id="again">重新洗牌 ↻</button></footer>
+</main>
+<script>
+const TAROT_CARDS = [
+  {
+    name: "愚者",
+    upright: "新的开始、轻装上路、相信直觉",
+    reversed: "准备不足、逃避现实、冲动冒险",
+  },
+  {
+    name: "魔术师",
+    upright: "资源到位、表达清晰、主动创造",
+    reversed: "能量分散、承诺过度、技巧未熟",
+  },
+  {
+    name: "女祭司",
+    upright: "内在答案、观察、暂时保留",
+    reversed: "信息混乱、过度猜测、忽略直觉",
+  },
+  {
+    name: "皇后",
+    upright: "滋养、创造力、关系中的温度",
+    reversed: "消耗自己、边界松散、照顾过量",
+  },
+  {
+    name: "皇帝",
+    upright: "秩序、责任、明确规则",
+    reversed: "僵硬控制、压力过重、缺少弹性",
+  },
+  {
+    name: "教皇",
+    upright: "传统经验、学习、寻求指导",
+    reversed: "跳出框架、质疑权威、路径不合",
+  },
+  {
+    name: "恋人",
+    upright: "选择、关系协作、价值一致",
+    reversed: "摇摆、沟通失衡、短期诱惑",
+  },
+  {
+    name: "战车",
+    upright: "推进、控制方向、克服阻力",
+    reversed: "用力过猛、方向冲突、节奏失控",
+  },
+  {
+    name: "力量",
+    upright: "柔性的坚持、耐心、情绪稳定",
+    reversed: "自我怀疑、压抑情绪、疲惫",
+  },
+  {
+    name: "隐士",
+    upright: "独处思考、沉淀、寻找真正答案",
+    reversed: "孤立、拖延、拒绝交流",
+  },
+  {
+    name: "命运之轮",
+    upright: "转机、周期变化、顺势而为",
+    reversed: "反复卡住、抗拒变化、外部不稳",
+  },
+  {
+    name: "正义",
+    upright: "公平、清算、理性判断",
+    reversed: "失衡、回避责任、判断偏差",
+  },
+  {
+    name: "倒吊人",
+    upright: "换角度、暂停、用等待换理解",
+    reversed: "无效牺牲、停滞、抗拒放下",
+  },
+  {
+    name: "死神",
+    upright: "结束旧阶段、清理、重生",
+    reversed: "不愿结束、留恋旧模式、转变迟缓",
+  },
+  {
+    name: "节制",
+    upright: "调和、慢慢融合、恢复平衡",
+    reversed: "失去节奏、两端拉扯、过度消耗",
+  },
+  {
+    name: "恶魔",
+    upright: "欲望、束缚、看见执念",
+    reversed: "松绑、戒断、重新拿回主动权",
+  },
+  {
+    name: "塔",
+    upright: "突变、真相显露、旧结构崩塌",
+    reversed: "危机延后、暗中松动、害怕改变",
+  },
+  {
+    name: "星星",
+    upright: "希望、疗愈、长期愿景",
+    reversed: "信心低落、期待落空、需要休息",
+  },
+  {
+    name: "月亮",
+    upright: "不确定、潜意识、迷雾中的感受",
+    reversed: "误会澄清、焦虑下降、真相浮现",
+  },
+  {
+    name: "太阳",
+    upright: "清晰、喜悦、被看见",
+    reversed: "快乐打折、自我遮挡、能量不足",
+  },
+  {
+    name: "审判",
+    upright: "回应召唤、复盘、重新选择",
+    reversed: "迟迟不决、害怕评价、旧账未清",
+  },
+  {
+    name: "世界",
+    upright: "完成、整合、进入新阶段",
+    reversed: "临门一脚、收尾不足、未完全闭环",
+  },
+];
+const row=document.querySelector('#row'),reading=document.querySelector('#reading');
+const labels=['过去','现在','建议'];
+const stars=document.querySelector('#stars');
+for(let i=1;i<100;i++){
+ const star=document.createElement('span');
+ star.style.cssText='position:absolute;left:'+(i*51.147%100)+'%;top:'+(i*i*.793%100)+'%;opacity:'+(i%5+1)/8+';font-size:'+(i%9===0?15:6)+'px';
+ star.textContent=i%9?'·':'✧';stars.append(star)
+}
+function shuffle(){
+ const pool=TAROT_CARDS.slice(),lines=[];
+ row.replaceChildren();
+ reading.textContent='从任意一张开始，看看哪些词让你有了新想法。';
+ labels.forEach((label,i)=>{
+  const card=pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+  const reverse=Math.random()>.62;
+  const option=document.createElement('button');
+  option.className='choice';
+  option.setAttribute('aria-label','翻开'+label+'牌');
+  option.innerHTML='<span class="turn"><span class="back"></span><span class="face"><i>✦</i><b>'+card.name+'</b><small>'+(reverse?'逆位':'正位')+'</small></span></span><span class="label">'+label+'</span>';
+  option.onclick=()=>{
+   option.disabled=true;option.classList.add('open');
+   option.setAttribute('aria-label',label+' · '+card.name);
+   lines[i]='<div><b>'+label+' · '+card.name+'</b>'+(reverse?card.reversed:card.upright)+'</div>';
+   reading.innerHTML=lines.join('');
+  };
+  row.append(option);
+ });
+}
+document.querySelector('#again').onclick=shuffle;
+shuffle();
+</script>
+</body>
+</html>

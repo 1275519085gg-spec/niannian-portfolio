@@ -79,9 +79,33 @@ const io=new IntersectionObserver(entries=>entries.forEach(e=>{
  if(el.dataset.num&&!paused){const started=performance.now();function count(t){let q=Math.min(1,(t-started)/1200);el.textContent=Math.round((1-(1-q)**3)*el.dataset.num);if(q<1)requestAnimationFrame(count)}requestAnimationFrame(count)}
 }),{rootMargin:'0px 0px 0px 0px',threshold:.035});
 all('.reveal,[data-num]').forEach(el=>io.observe(el));
-all('.filters button').forEach((btn,i)=>btn.onclick=()=>{
- all('.filters button').forEach(b=>b.setAttribute('aria-pressed',b===btn));$('.grid').classList.toggle('filtered',i!==0);
- let seq=0;cards.forEach(c=>{c.hidden=i!==0&&c.querySelector('small').textContent!==btn.textContent;if(!c.hidden){c.classList.add('seen');if(!paused)c.animate([{transform:'translateY(20px)',opacity:0},{transform:'none',opacity:1}],{duration:420,delay:seq++*55,easing:'ease-out',fill:'backwards'})}})
+const filters=all('.filters button');
+const two=n=>String(n).padStart(2,'0');
+let activeGroup='works';
+function selectGroup(group,animate=false){
+ activeGroup=group;
+ filters.forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.filter===group));
+ const visible=cards.filter(c=>group==='works'||c.dataset.type===group);
+ cards.forEach(c=>{c.hidden=!visible.includes(c)});
+ $('.grid').classList.toggle('filtered',group!=='works');
+ $('.grid').classList.toggle('pairEnd',visible.length%3===2);
+ $('.grid').classList.toggle('wideStart',group!=='works'&&visible.length%3===1);
+ $('.works sup').textContent=two(visible.length);
+ if(animate)visible.forEach((c,i)=>{
+  c.classList.add('seen');
+  if(!paused)c.animate([{transform:'translateY(14px)',opacity:0},{transform:'none',opacity:1}],{duration:330,delay:Math.min(6,i)*40,easing:'ease-out',fill:'backwards'});
+ });
+ scroll();
+}
+function setAnchor(anchor){
+ try{history.replaceState(null,'','#'+anchor)}catch{location.hash=anchor}
+}
+filters.forEach(btn=>btn.onclick=()=>{
+ const group=btn.dataset.filter;
+ if(activeGroup!==group)selectGroup(group,true);
+ setAnchor(group);
+ if($('#works').getBoundingClientRect().top<0)
+  $('#works').scrollIntoView({behavior:'instant'});
 });
 const tasks=[
  ['资料归档','为两天的课堂准备好材料','第一天放入生图练习、提示词示例。第二天放入小组任务、路演模板、评分表。','逐个检查链接，确认学员有权限打开。'],
@@ -108,11 +132,27 @@ function playTask(){
  }step()
 }
 run.onclick=playTask;
-const media={koi:'assets/movie4.mp4',whale:'assets/movie3.mp4',reel:'assets/reel.mp4'};
-const games={mochi:'assets/mochi.html',timer:'assets/timer.html',gift:'assets/gift.html'};
-const titles={reel:'念念 · 作品短片',mochi:'团子乐队',timer:'台上的三分钟',gift:'把掌声装进礼盒',whale:'日落之前',koi:'魔幻广东 · 夜游',studio:'两个人的摄影棚',talk:'从一句话到一张图',gallery:'企业黑客松作品展厅'};
+const media={reel:'assets/reel2.mp4',firstReel:'assets/reel.mp4',koi:'assets/movie4.mp4',whale:'assets/movie3.mp4'};
+const games={};
+const titles={reel:'念念 · 作品集锦',firstReel:'念念 · 第一期集锦'};
+for(const card of cards){
+ const {id,type}=card.dataset;
+ titles[id]=card.querySelector('.info').firstChild.textContent;
+ if(type==='films'&&!media[id])media[id]='assets/'+id+'.mp4';
+ if(type==='games'||type==='tools')games[id]='assets/'+id+'.html';
+}
 const notes={
- reel:['20 秒，五个作品','从广东的夜色到海边的落日，中间是可以演奏的乐队、路演的倒计时，以及工作坊最后的那只礼盒。配乐选自《团子乐队》。'],
+ reel:['20 秒，七件新作','一只燕子飞过苏州，一只猫追着蝴蝶，还有一支等你上台的怪兽乐队。短片里出现的游戏和课间钟，都可以在这里试一试。'],
+ swallow:['从一针一线，飞到屋檐之外','我让一只绣出来的燕子带路。它钻进晨光里的窄巷，掠过灶台、织机和戏台，最后飞向夕阳里的东方之门。','我用 AI 生成了 12 张场景底图，再用代码控制燕子的飞行和镜头转场。老城的屋脊和新城的天际线，在同一段飞行里相遇。'],
+ pixel:['第四次接住亮光，彩纸就落下来','点「开始挑战」，再点亮起的按键。电脑上也可以按 A、S、J、K。每轮有 16 次机会，看看你能连续接住几次。','我把原来的贝斯和鼓做成了静音反应游戏。亮键给出提示，舞台上的小怪兽跟着你的手指做动作。连续命中四次，就有一场彩纸雨。'],
+ kitten:['镜头先追猫，猫再追蝴蝶','开场离猫尾巴很近。等它发现蝴蝶，镜头就跟着降到爪子的高度。扑空几次以后，那双爪子终于合上了。','我以金渐层的照片为参考，先在 Blender 里预演七段动作和运镜，再用小云雀生成这支 10 秒短片。'],
+ cards:['给一个问题留三次翻牌的时间','在心里想一个问题，随意点开三张牌。每张牌给出几个词，你可以把它们当作回忆、观察和下一步行动的线索。','我把原来用手势隔空抽牌的原型改成了点按版。22 张牌在浏览器里洗牌，不用打开摄像头，也不用把问题写下来。'],
+ metal:['让一个圆，接住下一组镜头','从车刀下的金属圆面，到螺钉、孔位和关节的球面，我让这些圆心在画面里一次次对齐。材质在变，目光却能停在原地。','这段个人三维动效练习用代码构建形体、光线和镜头。这里选取了 22 秒，展示金属、陶瓷和不同表面纹理的变化。'],
+ danta:['这次，请蛋挞提醒大家上课','我用 AI 把蛋挞睡觉、翻身和伸懒腰的样子做成插画，放进了工作坊的课间钟。点一下它，看看它有没有真的睡着。','打开「设置与预览」，可以改休息时长，也可以点「预览上课」，直接看最后一分钟和上课时的变化。'],
+ river:['同一条河，两种入夜的时间','我先把镜头转向亮着霓虹的商业街，再沿着河道，去看另一边的卷帘门和旧楼。','最后，镜头退回河中央。留意右边的窗户，有一户人家比整座城市先睡了。'],
+ sort:['每周都要做的事，都值得交给 AI 吗？','先点一张工作任务卡，再点下方的分类。也可以直接把卡片拖过去。分错了会看到理由，分对了也能点回去复盘。','我在课堂上用这 12 个例子讨论，做成可复用的 Skill 到底值不值得。每天只花几秒的事，和一个季度才做一次的复杂核对，答案可能正好跟直觉相反。'],
+ drawer:['需要哪份资料，就打开哪只抽屉','我把 AI 助手放进一间像素办公室。拿到任务，它先看柜子上的标签，再取操作卡、找模板、检查漏项。','最后，任务临时加了一项网站配置，它才去拿相应的说明。讲到这里，我会请大家看看，桌上留下了什么，哪些东西还在抽屉里。'],
+ firstReel:['20 秒，五个作品','从广东的夜色到海边的落日，中间是可以演奏的乐队、路演的倒计时，以及工作坊最后的那只礼盒。配乐选自《团子乐队》。'],
  mochi:['我想让第一次玩的人也能跟上节拍','点播放，让乐队先合奏起来。再把一个声部关掉，用手点小动物，把这个声部补回去。你也可以换歌、调速度、录四小节，下载自己的合奏。','这段互动里，画面、节拍和触摸反馈都是一件事。按下去的那一刻，声音和角色动作得一起回应你。'],
  koi:['如果骑楼之间游过一条金鱼','我把广东的街巷想象成一座巨大的水族箱。镜头贴着水面追过去，先见到金色的反光，才看清跃出水面的鱼。','我用 3D 场景给这段奇遇找一个可信的尺度。街灯、窗格和月亮留在画面里，观众才知道，这条鱼到底有多大。'],
  whale:['主角在第七秒才出场','先让观众的目光跟着排球来回走，等这个节奏变得熟悉，再让蓝鲸打破它。','这是一个用 Web 3D 制作的 15 秒短片。海浪退去，镜头没有急着切走。最后飘回来的那个小家伙，是我给这场意外留的笑点。'],
@@ -127,34 +167,82 @@ const extra={
  talk:'<img class="wide" src="assets/talk.webp" alt="念念讲授提示词工程">',
  gallery:'<div class="stats"><p><b>219</b> 项学员提交 · 5 家企业</p><div>个人兴趣<i style="width:100%"></i>97</div><div>个人工作<i style="width:93.81%"></i>91</div><div>团队作品<i style="width:31.96%"></i>31</div></div>'
 };
+const linkWork=$('#linkWork');
+const noSound=new Set(['swallow','metal','kitten','river','drawer','reel']);
+function hidePreview(v){
+ if(v){v.pause();v.classList.remove('on')}
+}
 cards.filter(c=>media[c.dataset.id]).forEach(c=>{
- let v;
- c.addEventListener('pointerenter',e=>{if(paused||e.pointerType==='touch'||dlg.open)return;
- if(!v){v=document.createElement('video');v.loop=v.muted=v.playsInline=true;v.setAttribute('aria-hidden','true');v.src=media[c.dataset.id];c.querySelector('.cover').append(v)}
- v.play().then(()=>{if(!v.paused)v.classList.add('on')}).catch(()=>{})});
- c.onpointerleave=()=>{if(v){v.pause();v.classList.remove('on')}}
+ let v,wait;
+ c.addEventListener('pointerenter',e=>{
+  if(paused||e.pointerType!=='mouse'||dlg.open||navigator.connection?.saveData)return;
+  wait=setTimeout(()=>{
+   if(paused||dlg.open||!c.matches(':hover')||c.hidden)return;
+   if(!v){
+    v=document.createElement('video');
+    v.loop=v.muted=v.playsInline=true;
+    v.setAttribute('aria-hidden','true');
+    v.src=media[c.dataset.id];c.querySelector('.cover').append(v);
+   }
+   v.play().then(()=>{if(!v.paused)v.classList.add('on')}).catch(()=>{});
+  },380);
+ });
+ c.onpointerleave=()=>{clearTimeout(wait);hidePreview(v)};
 });
 function openBox(title,kind,markup){
- all('.cover video').forEach(v=>{v.pause();v.classList.remove('on')});
+ all('.cover video').forEach(hidePreview);
+ linkWork.hidden=true;
  dlg.className=kind;$('#modalTitle').textContent=title;content.innerHTML=markup;
  if(!dlg.open)dlg.showModal();dlg.scrollTop=0;$('#quit').focus({preventScroll:true});
 }
-function project(id){
- let el,kind='story',title=titles[id];
- if(media[id]){kind='watch';el='<video playsinline controls autoplay src="'+media[id]+'"></video>'}
- else if(games[id]){kind='play '+id;el='<iframe title="'+title+'" sandbox="allow-scripts allow-downloads" allow="fullscreen;autoplay" allowfullscreen src="'+games[id]+'"></iframe>'}
- else el=extra[id];
- const [lead,...body]=notes[id],list=cards.filter(c=>!c.hidden).map(c=>c.dataset.id),i=list.indexOf(id),next=list[(i+1)%list.length];
- const bar='<div class="artCaption"><small>'+(i<0?'SHOWREEL':('0'+(i+1)+' / 0'+list.length))+'</small>'+(list.length>1||i<0?'<button id="more">下一件 · '+titles[next]+' <svg><use href="#arr"/></svg></button>':'<button id="allWorks">查看全部作品 ↗</button>')+'</div>';
- openBox(title,kind,el+'<div class="text"><h4>'+lead+'</h4>'+body.map(t=>'<p>'+t+'</p>').join('')+'</div>'+bar);
- if($('#more'))$('#more').onclick=()=>project(next);
- if($('#allWorks'))$('#allWorks').onclick=()=>{dlg.close();$('.filters button').click()}
+function project(id,autoplay=true){
+ const title=titles[id],card=cards.find(c=>c.dataset.id===id);
+ let el,kind='story';
+ if(media[id]){
+  kind='watch';
+  const poster=card?card.querySelector('img').getAttribute('src'):id==='reel'?'assets/swallow.webp':'assets/koi.webp';
+  el='<video aria-label="'+title+'" playsinline controls '+(autoplay?'autoplay':'preload="metadata"')+' poster="'+poster+'" src="'+media[id]+'"></video>';
+ }else if(games[id]){
+  kind='play '+id;
+  el='<iframe title="'+title+'" sandbox="allow-scripts allow-downloads" allow="fullscreen;autoplay" allowfullscreen src="'+games[id]+'"></iframe>';
+ }else el=extra[id];
+ const [lead,...paragraphs]=notes[id],list=cards.filter(c=>!c.hidden).map(c=>c.dataset.id);
+ const i=list.indexOf(id),next=list[(i+1)%list.length];
+ const bar='<div class="artCaption"><small>'+(i<0?'SHOWREEL':two(i+1)+' / '+two(list.length))+'</small><button id="more">下一件 · '+titles[next]+' <svg><use href="#arr"/></svg></button></div>';
+ const archive=i<0?'<button class="lineBtn" id="archive">'+(id==='reel'?'回看第一期集锦':'看最新集锦')+' <svg><use href="#film"/></svg></button>':'';
+ const label=noSound.has(id)?'<small class="silent">无声版</small>':'';
+ openBox(title,kind,el+'<div class="text">'+label+'<h4>'+lead+'</h4>'+paragraphs.map(t=>'<p>'+t+'</p>').join('')+archive+'</div>'+bar);
+ $('#more').onclick=()=>project(next);
+ if($('#archive'))$('#archive').onclick=()=>project(id==='reel'?'firstReel':'reel');
+ if(web){
+  linkWork.hidden=false;linkWork.textContent='复制作品链接';
+  linkWork.onclick=async()=>{
+   const url=location.href.split('#')[0]+'#work-'+id;
+   try{await navigator.clipboard.writeText(url);linkWork.textContent='链接已复制'}
+   catch{const field=document.createElement('input');field.className='manual';field.value=url;field.readOnly=true;content.prepend(field);field.select();
+    if(document.execCommand('copy')){field.remove();linkWork.textContent='链接已复制'}else linkWork.textContent='请复制下方链接'}
+  };
+ }
+}
+function openFromHash(){
+ const hash=location.hash.slice(1);
+ const group=filters.find(btn=>btn.dataset.filter===hash);
+ if(group){
+  if(activeGroup!==hash)selectGroup(hash);
+  if(hash!=='works')$('#works').scrollIntoView({behavior:'instant'});
+ }else if(hash.startsWith('work-')&&Object.hasOwn(titles,hash.slice(5))){
+  const id=hash.slice(5);
+  selectGroup('works');
+  const card=cards.find(c=>c.dataset.id===id);
+  if(card)card.scrollIntoView({block:'center',behavior:'instant'});
+  project(id,false);
+ }
 }
 all('[data-id]').forEach(c=>c.onclick=()=>project(c.dataset.id));
 $('#quit').onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg){let r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)dlg.close()}};
-dlg.addEventListener('close',()=>{content.replaceChildren();clearTimeout(timer);window.dispatchEvent(new Event('wake'))});
+dlg.addEventListener('close',()=>{if(location.hash.startsWith('#work-'))setAnchor('works');content.replaceChildren();clearTimeout(timer);window.dispatchEvent(new Event('wake'))});
 const cardURL='assets/card.jpg',web=/^https?:$/.test(location.protocol)&&!['localhost','127.0.0.1','0.0.0.0'].includes(location.hostname);
-const intro='我是念念（肖菲），AI 工作坊导师、创意开发者、摄影师。我和室友开过摄影工作室，也做网站、动画和可以合奏的团子乐队。现在，我带企业团队把工作难题做成 AI 工具。';
+const intro='我是念念（肖菲），AI 工作坊导师、创意开发者、摄影师。我和室友开过摄影工作室。现在，我带企业团队做 AI 工具，也做小游戏和短片。来玩一局怪兽乐队，或者跟着燕子飞过苏州吧。';
 let timer;
 function msg(s){clearTimeout(timer);const tip=$('#message');tip.textContent=s;timer=setTimeout(()=>tip.textContent='',3200)}
 async function copyText(t){
@@ -175,3 +263,7 @@ function shareBox(){
  }
 }
 all('[data-share]').forEach(b=>b.onclick=shareBox);
+
+selectGroup('works');
+window.addEventListener('hashchange',openFromHash);
+openFromHash();
